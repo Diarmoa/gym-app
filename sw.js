@@ -1,5 +1,5 @@
 // Keeps the app working offline in the gym. Tries the network first so updates come through.
-const CACHE = 'gym-v1';
+const CACHE = 'gym-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

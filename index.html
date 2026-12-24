@@ -50,7 +50,10 @@
   .card.done .tick { background: var(--accent); border-color: var(--accent); }
   .card.done .tick::after { content: "✓"; color: #0b0b0c; font-weight: 800; }
   .body { flex: 1; min-width: 0; }
-  .name { font-weight: 600; font-size: 17px; margin: 4px 0 10px; }
+  .namerow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  .name { font-weight: 600; font-size: 17px; min-width: 0; }
+  .sets { flex: none; display: flex; align-items: center; background: var(--card2); border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .sets button { width: 30px; height: 32px; border: 0; background: none; color: var(--muted); font-size: 18px; padding: 0; }
   .ctrls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .ctrl { display: flex; align-items: center; background: var(--card2); border-radius: 10px; overflow: hidden; }
   .ctrl button { width: 38px; height: 50px; border: 0; background: none; font-size: 22px; color: var(--muted); flex: none; }
@@ -93,35 +96,30 @@
 <script>
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DAYS_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const KEY = 'gym-plan-v1';
+const KEY = 'gym-plan-v2';
 const WEIGHT_STEP = 2.5;
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-const ex = (name, weight, reps) => ({ id: uid(), name, weight, reps });
+const ex = (name, weight, reps, sets = 3) => ({ id: uid(), name, weight, reps, sets });
 
-// Starter week: upper / lower / rest / upper / lower / upper / rest
+// Starter week: push / pull / legs / rest / push / pull / legs
 function starter() {
+  const push = () => [
+    ex('Upper chest', 35, 10), ex('Pec fly', 107, 9), ex('Shoulder press', 0, 8),
+    ex('Lateral raise', 10, 7), ex('JM press', 60, 8), ex('Overhead triceps (bar)', 30, 11) ];
+  const pull = () => [
+    ex('Back row (each side)', 30, 10), ex('Pull ups (added weight)', 10, 10), ex('Rear delt', 52, 5),
+    ex('Incline bicep curl', 15, 10), ex('Preacher curl', 20, 10) ];
+  const legs = () => [
+    ex('Smith machine squat', 60, 8), ex('Leg extension', 0, 8), ex('Calves', 80, 29), ex('Weighted crunch', 41, 14) ];
   return { days: [
-    { name: 'Upper', rest: false, exercises: [
-      ex('Bench press', 85, 5), ex('Dumbbell press', 37.5, 6), ex('Back row (each side)', 30, 10),
-      ex('Pull ups (added weight)', 10, 10), ex('Dumbbell shoulder press', 30, 9), ex('Lateral raise', 10, 7),
-      ex('Skull crusher (curved bar)', 35, 7), ex('Bicep curl (curved bar)', 25, 9) ] },
-    { name: 'Lower', rest: false, exercises: [
-      ex('Smith machine squat', 60, 8), ex('Leg press', 180, 10), ex('Hamstrings', 64, 6),
-      ex('Calves', 80, 29), ex('Weighted crunch', 41, 14) ] },
+    { name: 'Push', rest: false, exercises: push() },
+    { name: 'Pull', rest: false, exercises: [...pull(), ex('Forearm curl', 17.5, 14), ex('Wrist curl', 20, 20)] },
+    { name: 'Legs', rest: false, exercises: legs() },
     { name: 'Rest', rest: true, exercises: [] },
-    { name: 'Upper', rest: false, exercises: [
-      ex('Upper chest press', 35, 10), ex('Pec fly', 107, 9), ex('Back row (each side)', 25, 10),
-      ex('Pull ups (added weight)', 10, 10), ex('Rear delt', 52, 5), ex('JM press', 60, 8),
-      ex('Incline bicep curl', 15, 10) ] },
-    { name: 'Lower', rest: false, exercises: [
-      ex('Glutes', 140, 11), ex('Lunges', 15, 10), ex('Leg press', 180, 10),
-      ex('Hamstrings', 64, 6), ex('Calves', 80, 29) ] },
-    { name: 'Shoulders + arms', rest: false, exercises: [
-      ex('Dumbbell shoulder press', 30, 9), ex('Lateral raise', 10, 7), ex('Rear delt', 52, 5),
-      ex('Preacher curl', 20, 10), ex('Straight bar curl (outer grip)', 35, 10),
-      ex('Overhead triceps (bar)', 30, 11), ex('Wrist curl', 20, 20), ex('Reverse curl (bar)', 25, 6) ] },
-    { name: 'Rest', rest: true, exercises: [] },
+    { name: 'Push', rest: false, exercises: push() },
+    { name: 'Pull', rest: false, exercises: [...pull(), ex('Wrist extension', 10, 7), ex('Dead hang (seconds)', 0, 60)] },
+    { name: 'Legs', rest: false, exercises: legs() },
   ] };
 }
 
@@ -170,7 +168,8 @@ function dayView(day) {
     <div class="card${done.includes(e.id) ? ' done' : ''}" data-id="${e.id}">
       <button class="tick" data-act="tick" aria-label="Mark done"></button>
       <div class="body">
-        <div class="name">${esc(e.name)}</div>
+        <div class="namerow"><div class="name">${esc(e.name)}</div>
+          <div class="sets"><button data-act="s-">−</button><span>${fmt(e.sets ?? 3)} sets</span><button data-act="s+">+</button></div></div>
         <div class="ctrls">
           <div class="ctrl"><button data-act="w-">−</button>
             <label><input data-f="weight" inputmode="decimal" value="${fmt(e.weight)}"><span>kg</span></label>
@@ -199,7 +198,9 @@ function editView(day) {
           <input class="field small" data-f="weight" inputmode="decimal" value="${fmt(e.weight)}" aria-label="kg">
           <span class="lbl">kg</span>
           <input class="field small" data-f="reps" inputmode="numeric" value="${fmt(e.reps)}" aria-label="reps">
-          <span class="lbl" style="flex:1">reps</span>
+          <span class="lbl">reps</span>
+          <input class="field small" style="width:52px" data-f="sets" inputmode="numeric" value="${fmt(e.sets ?? 3)}" aria-label="sets">
+          <span class="lbl" style="flex:1">sets</span>
           <button class="icon" data-act="up"${i === 0 ? ' disabled style="opacity:.3"' : ''} aria-label="Move up">↑</button>
           <button class="icon" data-act="down"${i === n - 1 ? ' disabled style="opacity:.3"' : ''} aria-label="Move down">↓</button>
           <button class="icon del" data-act="del" aria-label="Remove">✕</button>
@@ -233,6 +234,8 @@ $('#list').addEventListener('click', e => {
     item.weight = Math.max(0, Math.round(((+item.weight || 0) + (act === 'w+' ? WEIGHT_STEP : -WEIGHT_STEP)) * 100) / 100);
   } else if (act === 'r+' || act === 'r-') {
     item.reps = Math.max(0, (+item.reps || 0) + (act === 'r+' ? 1 : -1));
+  } else if (act === 's+' || act === 's-') {
+    item.sets = Math.max(1, (+item.sets || 3) + (act === 's+' ? 1 : -1));
   } else if (act === 'up' || act === 'down') {
     const i = day.exercises.indexOf(item), j = act === 'up' ? i - 1 : i + 1;
     if (j < 0 || j >= day.exercises.length) return;
@@ -267,7 +270,7 @@ $('#list').addEventListener('input', e => {
   save();
 });
 $('#list').addEventListener('change', e => {
-  if (e.target.dataset.f === 'weight' || e.target.dataset.f === 'reps') e.target.value = fmt(e.target.value.replace(',', '.'));
+  if (['weight', 'reps', 'sets'].includes(e.target.dataset.f)) e.target.value = fmt(e.target.value.replace(',', '.'));
   if (e.target.dataset.dayF) render();
 });
 $('#list').addEventListener('focusin', e => { if (e.target.matches('input[inputmode]')) e.target.select(); });
